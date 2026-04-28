@@ -1,0 +1,388 @@
+openapi: 3.0.3
+info:
+  title: FootballScore API
+  version: 1.0.0
+  description: API for football championships, seasons, standings, matches, teams and players.
+servers:
+  - url: http://localhost:8080
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        "200":
+          description: API is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+  /championships:
+    get:
+      summary: List championships
+      responses:
+        "200":
+          description: Championship list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Championship"
+  /championships/{id}/standings:
+    get:
+      summary: Get standings by championship id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: championshipId
+          in: query
+          required: false
+          description: Championship filter by id.
+          schema:
+            type: integer
+        - name: season
+          in: query
+          required: false
+          description: Season filter (for example 2025/2026). If omitted, latest season is used.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Standings rows
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StandingRow"
+        "404":
+          description: Championship not found
+  /championships/{id}/seasons:
+    get:
+      summary: List available seasons for championship
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Seasons list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+                  example: 2025/2026
+        "404":
+          description: Championship not found
+  /matches:
+    get:
+      summary: List matches
+      parameters:
+        - name: championshipId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Matches list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Match"
+  /matches/{id}:
+    get:
+      summary: Get match by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Match details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Match"
+        "404":
+          description: Match not found
+  /matches/{id}/players:
+    get:
+      summary: Get per-player stats for match
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Match player stats
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MatchPlayerStats"
+        "404":
+          description: Match not found
+  /teams:
+    get:
+      summary: List teams
+      parameters:
+        - name: championshipId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Teams list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Team"
+  /players:
+    get:
+      summary: List players
+      parameters:
+        - name: teamId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Players list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Player"
+  /players/{id}/seasons:
+    get:
+      summary: Get aggregated player stats by championship season
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: championshipId
+          in: query
+          required: false
+          description: Championship filter by id.
+          schema:
+            type: integer
+        - name: season
+          in: query
+          required: false
+          description: Season filter (for example 2025/2026). If omitted, returns all seasons.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Player seasonal history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PlayerSeasonStats"
+        "404":
+          description: Player not found
+
+components:
+  schemas:
+    Championship:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Premier League
+    Team:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Manchester City
+        shortName:
+          type: string
+          example: MCI
+    Player:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        fullName:
+          type: string
+          example: Erling Haaland
+        position:
+          type: string
+          example: FW
+        appearances:
+          type: integer
+          example: 28
+        goals:
+          type: integer
+          example: 24
+        assists:
+          type: integer
+          example: 6
+    Match:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        championshipId:
+          type: integer
+          example: 1
+        homeTeamId:
+          type: integer
+          example: 1
+        awayTeamId:
+          type: integer
+          example: 2
+        homeScore:
+          type: integer
+          example: 2
+        awayScore:
+          type: integer
+          example: 1
+        status:
+          type: string
+          example: finished
+        season:
+          type: string
+          example: 2025/2026
+        date:
+          type: string
+          format: date
+          example: "2026-04-16"
+    PlayerSeasonStats:
+      type: object
+      properties:
+        playerId:
+          type: integer
+          example: 4
+        playerName:
+          type: string
+          example: Jude Bellingham
+        teamId:
+          type: integer
+          example: 4
+        teamName:
+          type: string
+          example: Real Madrid
+        championshipId:
+          type: integer
+          example: 2
+        championship:
+          type: string
+          example: La Liga
+        season:
+          type: string
+          example: 2025/2026
+        matches:
+          type: integer
+          example: 29
+        goals:
+          type: integer
+          example: 16
+        assists:
+          type: integer
+          example: 9
+        averageRating:
+          type: number
+          format: float
+          example: 7.76
+    MatchPlayerStats:
+      type: object
+      properties:
+        matchId:
+          type: integer
+          example: 11
+        playerId:
+          type: integer
+          example: 12
+        playerName:
+          type: string
+          example: Vinicius Junior
+        teamId:
+          type: integer
+          example: 4
+        teamName:
+          type: string
+          example: Real Madrid
+        minutesPlayed:
+          type: integer
+          example: 90
+        goals:
+          type: integer
+          example: 1
+        assists:
+          type: integer
+          example: 0
+        rating:
+          type: number
+          format: float
+          example: 8.50
+    StandingRow:
+      type: object
+      properties:
+        teamId:
+          type: integer
+          example: 1
+        teamName:
+          type: string
+          example: Manchester City
+        played:
+          type: integer
+          example: 2
+        wins:
+          type: integer
+          example: 1
+        draws:
+          type: integer
+          example: 1
+        losses:
+          type: integer
+          example: 0
+        goalsFor:
+          type: integer
+          example: 3
+        goalsAgainst:
+          type: integer
+          example: 2
+        goalDiff:
+          type: integer
+          example: 1
+        points:
+          type: integer
+          example: 4
