@@ -73,6 +73,14 @@ body {
 .live-pill { color: #fecaca; background: rgba(239,68,68,.16); border: 1px solid rgba(239,68,68,.35); padding: .25rem .65rem; border-radius: 999px; }
 .live-board { margin-top: .75rem; }
 .live-board-title { display: flex; align-items: center; gap: .5rem; }
+.home-dashboard { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 1rem; margin-top: 1rem; align-items: start; }
+.home-main { min-width: 0; }
+.digest { position: sticky; top: 84px; }
+.digest-match { padding: .75rem 0; border-bottom: 1px solid var(--border); }
+.digest-match:last-child { border-bottom: 0; }
+.digest-teams { display: grid; grid-template-columns: 1fr auto 1fr; gap: .6rem; align-items: center; margin-bottom: .35rem; }
+.digest-teams span { display: flex; align-items: center; gap: .35rem; min-width: 0; }
+.mini-score { font-weight: 900; background: var(--panel2); border: 1px solid var(--border); padding: .2rem .45rem; border-radius: 6px; }
 .live-match-card {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -195,6 +203,24 @@ tr.clickable:hover { background: rgba(255,255,255,0.03); }
 }
 .champ-card:hover { transform: translateY(-2px); }
 .champ-card .logo-lg { margin-bottom: 0.1rem; }
+.champ-card-rich { align-items: center; min-height: 92px; background: linear-gradient(135deg, rgba(255,255,255,.03), rgba(255,255,255,.01)); }
+.champ-list-section { margin-top: 1.25rem; }
+.placeholder-logo {
+  display: inline-grid;
+  place-items: center;
+  color: #e5f0ff;
+  background: linear-gradient(135deg, #2563eb, #0f172a);
+  border: 1px solid rgba(255,255,255,.18);
+  font-size: .65rem;
+  font-weight: 900;
+  letter-spacing: 0;
+}
+.placeholder-player {
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 25%, #93c5fd, #1d4ed8 52%, #0f172a);
+}
+.placeholder-team { border-radius: 8px; }
+.disabled-match { opacity: .72; cursor: not-allowed; }
 
 .group-card { margin-bottom: 1rem; }
 .group-card h3 { margin: 0 0 0.5rem; color: var(--accent2); }
@@ -401,7 +427,7 @@ tr.clickable:hover { background: rgba(255,255,255,0.03); }
 
 .live-box {
   text-align: center; padding: 1.5rem;
-  background: radial-gradient(circle at top, #1e3a5f, var(--panel));
+  background: radial-gradient(circle at top, rgba(59,130,246,.25), var(--panel));
 }
 .timer { font-size: 3rem; font-weight: 800; letter-spacing: 0.05em; }
 .scoreline { font-size: 2rem; font-weight: 700; margin: 0.5rem 0; }
@@ -412,6 +438,15 @@ tr.clickable:hover { background: rgba(255,255,255,0.03); }
 .lineup-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lineup-bench { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 2px solid var(--border); }
 .bench-title { margin-bottom: .35rem; }
+.coach-row { display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--border); }
+.live-scoreboard { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem; }
+.live-club { display: grid; gap: .45rem; justify-items: center; min-width: 0; }
+.live-club strong { overflow-wrap: anywhere; }
+.lineup-admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: .75rem; margin-top: 1rem; text-align: left; }
+.lineup-editor { background: rgba(15,23,42,.55); border: 1px solid var(--border); border-radius: 8px; padding: .75rem; }
+.lineup-editor summary { cursor: pointer; font-weight: 800; }
+.lineup-picker { display: grid; gap: .35rem; margin: .75rem 0; max-height: 360px; overflow: auto; }
+.lineup-pick-row { display: grid; grid-template-columns: 34px 1fr 110px; gap: .5rem; align-items: center; }
 .field-wrap { display: grid; gap: .35rem; color: var(--muted); }
 .badge {
   display: inline-block; padding: 0.15rem 0.5rem; border-radius: 6px;
@@ -426,6 +461,8 @@ tr.clickable:hover { background: rgba(255,255,255,0.03); }
 
 @media (max-width: 700px) {
   .topbar { flex-wrap: wrap; }
+  .home-dashboard, .live-scoreboard { grid-template-columns: 1fr; }
+  .digest { position: static; }
   .timer { font-size: 2.2rem; }
   .bracket {
     display: flex;

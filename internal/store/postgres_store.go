@@ -393,7 +393,7 @@ func (s *PostgresStore) ListPlayerMatchLog(playerID, limit int) ([]models.Player
 			COALESCE(opp.logo_url, '') AS opponent_logo_url,
 			m.home_score,
 			m.away_score,
-			mps.minutes,
+			mps.minutes_played AS minutes,
 			mps.goals,
 			mps.assists
 		FROM match_player_stats mps

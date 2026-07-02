@@ -748,9 +748,10 @@ async function viewTeam(id) {
   const seasons = await api(`/teams/${id}/seasons`);
   const season = state.params.season || seasons[0] || '2025/2026';
   const squad = await api(`/teams/${id}/squad`);
-  const [transfers, teamStats] = await Promise.all([
+  const [transfers, teamStats, teamMatches] = await Promise.all([
     api(`/teams/${id}/transfers`),
     api(`/teams/${id}/stats`),
+    api(`/teams/${id}/matches`),
   ]);
   const adminData = state.user?.role === 'admin' ? await Promise.all([api(`/teams/${id}/championships`), api('/teams')]) : [[], []];
   const adminChamps = adminData[0];
@@ -768,6 +769,7 @@ async function viewTeam(id) {
       <div class="form-grid compact-form">
         <input id="team-edit-name" value="${team.name}" placeholder="Название">
         <input id="team-edit-short" value="${team.shortName}" placeholder="Короткое название">
+        <input id="team-edit-coach" value="${team.coachName || ''}" placeholder="Тренер">
         <select id="team-edit-type">
           <option value="club" ${team.teamType === 'club' ? 'selected' : ''}>Клуб</option>
           <option value="national" ${team.teamType === 'national' ? 'selected' : ''}>Сборная</option>
@@ -785,7 +787,7 @@ async function viewTeam(id) {
       ${img(team.logoUrl, 'logo-lg', team.name)}
       <div>
         <h1 class="section-title" style="margin:0">${team.name}</h1>
-        <p class="muted" style="margin:0">${team.shortName} · ${team.teamType === 'national' ? 'Сборная' : 'Клуб'}</p>
+        <p class="muted" style="margin:0">${team.shortName} · ${team.teamType === 'national' ? 'Сборная' : 'Клуб'}${team.coachName ? ` · тренер: ${team.coachName}` : ''}</p>
       </div>
     </div>
     ${adminEdit}
@@ -816,17 +818,29 @@ async function viewTeam(id) {
     </div>
     <div class="card" style="margin-top:1rem">
       <h3>Статистика по турнирам</h3>
-      <table><thead><tr><th>Сезон</th><th>Турнир</th><th>Стадия</th><th>И</th><th>В-Н-П</th><th>Голы</th><th>О</th></tr></thead>
+      <table><thead><tr><th>Сезон</th><th>Турнир</th><th>И</th><th>В-Н-П</th><th>Голы</th><th>О</th></tr></thead>
       <tbody>${(teamStats || []).map(s => `
         <tr>
-          <td>${s.season}</td><td>${s.championshipName}</td><td>${s.stage}</td>
+          <td>${s.season}</td><td>${s.championshipName}</td>
           <td>${s.played}</td><td>${s.wins}-${s.draws}-${s.losses}</td>
           <td>${s.goalsFor}:${s.goalsAgainst} (${s.goalDiff > 0 ? '+' : ''}${s.goalDiff})</td><td>${s.points}</td>
-        </tr>`).join('') || '<tr><td colspan="7" class="muted">нет статистики</td></tr>'}
+        </tr>`).join('') || '<tr><td colspan="6" class="muted">нет статистики</td></tr>'}
       </tbody></table>
     </div>
     <div class="card" style="margin-top:1rem">
-      <h3>Трансферы <span class="muted">(потрачено: ${fmtMoney(transfers?.totalSpent || 0)})</span></h3>
+      <h3>Последние матчи</h3>
+      <table><thead><tr><th>Дата</th><th>Турнир</th><th>Соперник</th><th>Счёт</th></tr></thead>
+      <tbody>${(teamMatches || []).map(m => `
+        <tr class="clickable" onclick="navigate('live',{id:${m.matchId}})">
+          <td>${matchLogDate(m.date)}</td>
+          <td>${m.championshipName}</td>
+          <td>${img(m.opponentLogoUrl)} ${m.opponentName}</td>
+          <td>${matchLogScore(m)}</td>
+        </tr>`).join('') || '<tr><td colspan="4" class="muted">нет матчей</td></tr>'}
+      </tbody></table>
+    </div>
+    <div class="card" style="margin-top:1rem">
+      <h3>Трансферы</h3>
       <table><thead><tr><th>Дата</th><th>Игрок</th><th>Из</th><th>В</th><th>Сумма</th></tr></thead>
       <tbody>${(transfers?.transfers || []).map(t => `
         <tr>
@@ -852,6 +866,7 @@ function bindTeam() {
         name: document.getElementById('team-edit-name').value,
         shortName: document.getElementById('team-edit-short').value,
         teamType: document.getElementById('team-edit-type').value,
+        coachName: document.getElementById('team-edit-coach').value,
       }),
     });
     navigate('team', state.params);
@@ -885,7 +900,11 @@ function bindTeam() {
 
 async function viewPlayer(id) {
   const player = await api(`/players/${id}`);
-  const stats = await api(`/players/${id}/seasons`);
+  const [statsRaw, playerMatches] = await Promise.all([
+    api(`/players/${id}/seasons`),
+    api(`/players/${id}/matches`),
+  ]);
+  const stats = statsRaw || [];
   const adminTeams = state.user?.role === 'admin' ? await api('/teams') : [];
   let subscribed = false;
   if (state.user) {
@@ -911,8 +930,8 @@ async function viewPlayer(id) {
         <button class="btn btn-primary" id="player-edit-save">Сохранить</button>
       </div>
       <div class="form-grid compact-form" style="margin-top:1rem">
-        <select id="transfer-from"><option value="">Из: без клуба</option>${adminTeams.map(t => `<option value="${t.id}">${teamLabel(t)}</option>`).join('')}</select>
-        <select id="transfer-to">${adminTeams.map(t => `<option value="${t.id}">${teamLabel(t)}</option>`).join('')}</select>
+        <select id="transfer-from"><option value="">Из: без клуба</option>${adminTeams.map(t => `<option value="${t.id}" data-team-type="${t.teamType}">${teamLabel(t)}</option>`).join('')}</select>
+        <select id="transfer-to">${adminTeams.map(t => `<option value="${t.id}" data-team-type="${t.teamType}">${teamLabel(t)}</option>`).join('')}</select>
         <input id="transfer-season" placeholder="Сезон" value="${Object.keys(bySeason)[0] || '2025/2026'}">
         <input id="transfer-date" type="date">
         <input id="transfer-fee" type="number" min="0" placeholder="Сумма">
@@ -942,7 +961,21 @@ async function viewPlayer(id) {
             <td>${r.matches}</td><td>${r.goals}</td><td>${r.assists}</td><td>${r.averageRating}</td>
           </tr>`).join('')}
         </tbody></table>
-      </div>`).join('') || '<p class="muted">Нет статистики</p>'}`;
+      </div>`).join('') || '<p class="muted">Нет статистики</p>'}
+    <div class="card" style="margin-top:1rem">
+      <h3>Последние матчи</h3>
+      <table><thead><tr><th>Дата</th><th>Турнир</th><th>Команда</th><th>Соперник</th><th>Мин</th><th>Г+П</th></tr></thead>
+      <tbody>${(playerMatches || []).map(m => `
+        <tr class="clickable" onclick="navigate('live',{id:${m.matchId}})">
+          <td>${matchLogDate(m.date)}</td>
+          <td>${m.championshipName}</td>
+          <td>${img(m.teamLogoUrl)} ${m.teamName}</td>
+          <td>${img(m.opponentLogoUrl)} ${m.opponentName}</td>
+          <td>${m.minutes}</td>
+          <td>${m.goals}+${m.assists}</td>
+        </tr>`).join('') || '<tr><td colspan="6" class="muted">нет матчей</td></tr>'}
+      </tbody></table>
+    </div>`;
 }
 
 function bindPlayer() {
@@ -965,6 +998,18 @@ function bindPlayer() {
     });
     navigate('player', state.params);
   }));
+  const syncTransferTypes = () => {
+    const from = document.getElementById('transfer-from');
+    const to = document.getElementById('transfer-to');
+    if (!from || !to) return;
+    const type = from.selectedOptions[0]?.dataset.teamType || '';
+    Array.from(to.options).forEach(option => {
+      option.hidden = Boolean(type && option.dataset.teamType !== type);
+    });
+    if (to.selectedOptions[0]?.hidden) to.value = Array.from(to.options).find(o => !o.hidden)?.value || '';
+  };
+  document.getElementById('transfer-from')?.addEventListener('change', syncTransferTypes);
+  syncTransferTypes();
   document.getElementById('transfer-create')?.addEventListener('click', e => runAction(e, async () => {
     const fromValue = document.getElementById('transfer-from').value;
     await api(`/api/admin/players/${state.params.id}/transfer`, {
@@ -1179,11 +1224,11 @@ function renderLiveEvents(events) {
   return (events || []).map(e => `
     <div class="event-row">
       <strong>${e.timeLabel}</strong> ${eventBadge(e.eventType)}
-      <span>${e.playerName || ''} ${e.relatedPlayerName ? (e.eventType === 'goal' ? ' ассист: ' : ' ↔ ') + e.relatedPlayerName : ''}</span>
+      <span>${e.playerName || ''} ${e.relatedPlayerName ? (e.eventType === 'goal' ? ' ассист: ' : ' заменён на ') + e.relatedPlayerName : ''}</span>
     </div>`).join('') || '<p class="muted">пока пусто</p>';
 }
 
-function renderLineupList(title, squad, marks) {
+function renderLineupList(title, squad, marks, coach = '') {
   const starters = (squad || []).slice(0, 11);
   const bench = (squad || []).slice(11);
   const row = p => `<div class="lineup-player clickable" onclick="navigate('player',{id:${p.id}})">
@@ -1192,7 +1237,30 @@ function renderLineupList(title, squad, marks) {
     <span class="muted">${p.nationality || ''} ${marks[p.id] || ''}</span>
   </div>`;
   return `<div class="lineup-team"><h3>${title}</h3>${starters.map(row).join('') || '<p class="muted">состав не задан</p>'}
-    ${bench.length ? `<div class="lineup-bench"><div class="muted bench-title">Запасные</div>${bench.map(row).join('')}</div>` : ''}</div>`;
+    <div class="lineup-bench"><div class="muted bench-title">Запасные</div>${bench.map(row).join('') || '<p class="muted">скамейка не задана</p>'}</div>
+    ${coach ? `<div class="coach-row"><span class="muted">Тренер</span><strong>${coach}</strong></div>` : ''}</div>`;
+}
+
+function renderLineupEditor(teamID, title, squad) {
+  const players = squad || [];
+  return `<details class="lineup-editor" data-team-id="${teamID}">
+    <summary>${title}</summary>
+    <div class="lineup-picker">
+      ${players.map((p, idx) => {
+        const role = idx < 11 ? 'starter' : 'bench';
+        return `<label class="lineup-pick-row">
+          ${img(p.photoUrl, 'avatar', p.fullName)}
+          <span>${p.shirtNumber ? `${p.shirtNumber}. ` : ''}${p.fullName}</span>
+          <select class="lineup-role" data-player-id="${p.id}">
+            <option value="">Вне заявки</option>
+            <option value="starter" ${role === 'starter' ? 'selected' : ''}>Основа</option>
+            <option value="bench" ${role === 'bench' ? 'selected' : ''}>Запас</option>
+          </select>
+        </label>`;
+      }).join('') || '<p class="muted">Нет игроков в заявке команды</p>'}
+    </div>
+    <button class="btn btn-primary lineup-save">Сохранить состав</button>
+  </details>`;
 }
 
 function playerOptions(players, selectedTeamID) {
@@ -1218,10 +1286,25 @@ async function viewLive(id) {
   return `
     <button class="btn" onclick="goBack('admin')">← Назад</button>
     <div class="card live-box" style="margin-top:1rem">
-      <div class="muted">${live.homeTeamName} — ${live.awayTeamName}</div>
-      <div class="scoreline">${live.homeScore} : ${live.awayScore}</div>
-      <div class="timer" id="live-timer">${live.displayTime}</div>
+      <div class="live-scoreboard">
+        <div class="live-club clickable" onclick="navigate('team',{id:${live.homeTeamId}})">
+          ${img(live.homeLogoUrl, 'logo-lg', live.homeTeamName)}
+          <strong>${live.homeTeamName || 'N/A'}</strong>
+        </div>
+        <div>
+          <div class="scoreline">${live.homeScore} : ${live.awayScore}</div>
+          <div class="timer" id="live-timer">${live.displayTime}</div>
+        </div>
+        <div class="live-club clickable" onclick="navigate('team',{id:${live.awayTeamId}})">
+          ${img(live.awayLogoUrl, 'logo-lg', live.awayTeamName)}
+          <strong>${live.awayTeamName || 'N/A'}</strong>
+        </div>
+      </div>
       <div class="muted">${live.status}${live.isOnBreak ? ' · ПЕРЕРЫВ' : ''} · тайм ${live.currentHalf || '—'}</div>
+      ${isAdmin && live.status === 'scheduled' ? `<div class="lineup-admin-grid">
+        ${renderLineupEditor(live.homeTeamId, `${live.homeTeamName}: заявка`, live.homeSquad || [])}
+        ${renderLineupEditor(live.awayTeamId, `${live.awayTeamName}: заявка`, live.awaySquad || [])}
+      </div>` : ''}
       ${isAdmin && live.status !== 'finished' ? `<div style="margin-top:1rem;display:flex;gap:0.5rem;flex-wrap:wrap;justify-content:center">
         <button class="btn btn-primary" id="m-start">Старт</button>
         <button class="btn" id="m-break-start">Перерыв</button>
@@ -1250,8 +1333,8 @@ async function viewLive(id) {
       </div>
       <div id="live-lineups-panel" class="hidden">
         <div class="lineups-grid">
-          ${renderLineupList(live.homeTeamName, live.homeSquad || [], marks)}
-          ${renderLineupList(live.awayTeamName, live.awaySquad || [], marks)}
+          ${renderLineupList(live.homeTeamName, live.homeSquad || [], marks, live.homeCoach)}
+          ${renderLineupList(live.awayTeamName, live.awaySquad || [], marks, live.awayCoach)}
         </div>
       </div>
     </div>`;
@@ -1280,6 +1363,23 @@ function bindLive(id) {
   document.getElementById('m-break-start')?.addEventListener('click', e => runAction(e, () => post(`/api/admin/matches/${id}/break/start`)));
   document.getElementById('m-break-end')?.addEventListener('click', e => runAction(e, () => post(`/api/admin/matches/${id}/break/end`)));
   document.getElementById('m-finish')?.addEventListener('click', e => runAction(e, () => post(`/api/admin/matches/${id}/finish`)));
+  document.querySelectorAll('.lineup-save').forEach(btn => btn.addEventListener('click', e => runAction(e, async () => {
+    const box = btn.closest('.lineup-editor');
+    const starters = [];
+    const bench = [];
+    box.querySelectorAll('.lineup-role').forEach(sel => {
+      const id = Number(sel.dataset.playerId);
+      if (sel.value === 'starter') starters.push(id);
+      if (sel.value === 'bench') bench.push(id);
+    });
+    if (starters.length > 11) throw new Error('В основе максимум 11 игроков');
+    if (bench.length > 9) throw new Error('В запасе максимум 9 игроков');
+    await api(`/api/admin/matches/${id}/lineup`, {
+      method: 'PUT',
+      body: JSON.stringify({ teamId: Number(box.dataset.teamId), starters, bench }),
+    });
+    navigate('live', { id });
+  })));
   const filterEventPlayers = () => {
     const teamID = document.getElementById('ev-team')?.value;
     ['ev-player', 'ev-related'].forEach(selectID => {
@@ -1299,7 +1399,7 @@ function bindLive(id) {
     if (!wrap || !label) return;
     wrap.classList.toggle('hidden', type !== 'goal' && type !== 'substitution');
     if (type === 'goal') label.textContent = 'Голевая передача';
-    if (type === 'substitution') label.textContent = 'Кто вышел';
+    if (type === 'substitution') label.textContent = 'Кто вышел на поле';
     if (type !== 'goal' && type !== 'substitution') document.getElementById('ev-related').value = '';
   };
   document.getElementById('ev-team')?.addEventListener('change', filterEventPlayers);
