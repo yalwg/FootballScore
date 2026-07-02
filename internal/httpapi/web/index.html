@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FootballScore</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand" onclick="navigate('home')">⚽ FootballScore</div>
+    <nav class="nav">
+      <button onclick="navigate('championships')">Чемпионаты</button>
+      <button onclick="navigate('subscriptions')" id="nav-subs" class="hidden">Подписки</button>
+      <button onclick="navigate('admin')" id="nav-admin" class="hidden">Админ</button>
+    </nav>
+    <div class="auth-box" id="auth-box"></div>
+  </header>
+  <main id="app"></main>
+  <script src="/app.js"></script>
+</body>
+</html>

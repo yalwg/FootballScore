@@ -5,6 +5,7 @@ type PlayerSeasonStats struct {
 	PlayerName     string  `json:"playerName"`
 	TeamID         int     `json:"teamId"`
 	TeamName       string  `json:"teamName"`
+	TeamLogoURL    string  `json:"teamLogoUrl,omitempty"`
 	ChampionshipID int     `json:"championshipId"`
 	Championship   string  `json:"championship"`
 	Season         string  `json:"season"`
